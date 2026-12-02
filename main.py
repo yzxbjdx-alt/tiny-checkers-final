@@ -1,132 +1,165 @@
-import os,json
-from urllib.request import Request,urlopen
-U=os.environ.get('MAKEFUN_ENV_URL','http://127.0.0.1:8080')
-def post(p,d):
- q=Request(U+p,data=json.dumps(d).encode(),headers={'Content-Type':'application/json'})
- return json.loads(urlopen(q).read())
-SQ=[]
-for r in range(8):
- for k in range(4):SQ.append(chr(97+2*k+(r&1))+str(r+1))
-NB=[]
-for i in range(32):
- r,k=i//4,i%4;f=2*k+(r&1);t=[]
- for a,b in((1,1),(1,-1),(-1,1),(-1,-1)):
-  if 0<=f+a<8 and 0<=r+b<8:
-   t.append(((r+b)*4+(f+a)//2,(r+2*b)*4+(f+2*a)//2 if 0<=f+2*a<8 and 0<=r+2*b<8 else -1,b))
- NB.append(t)
-def ev(b):
- t=0;u=0;n=0
+import os,json,urllib.request as u
+U=os.environ['MAKEFUN_ENV_URL']
+def P(p,d):
+ q=u.Request(U+p,data=json.dumps(d).encode(),headers={'Content-Type':'application/json'})
+ return json.load(u.urlopen(q))
+def F(i):
+ r=i>>2
+ return (i&3)*2+(r&1),r
+def S(f,r):
+ return r*4+(f-(r&1))//2
+def NM(i):
+ f,r=F(i)
+ return chr(97+f)+str(r+1)
+D=((1,1),(1,-1),(-1,1),(-1,-1))
+def G(b,s):
+ C=[]
  for i,p in enumerate(b):
-  if p:
-   n+=1;r=i//4;f=2*(i%4)+(r&1);a=abs(p)==1
-   v=100 if a else 130
-   w=(r if p>0 else 7-r)+(4 if f in(3,4) else 2 if f in(2,5) else 0) if a else 6-abs(f-3)-abs(r-3)
-   if p>0:t+=v+w;u+=v
-   else:t-=v+w;u-=v
- if n<12:t+=u*(12-n)//8
- return t
-def gen(b,s):
- P=[];Q=[]
- for i,p in enumerate(b):
-  if p*s<=0:continue
-  m=abs(p)==1
-  def J(x,pa,ca):
-   e=0
-   for a,l,d in NB[x]:
-    if m and d!=s:continue
-    if l>=0 and b[a]*s<0 and not b[l]:
-     v=b[a];b[a]=0;b[x]=0;b[l]=p
-     if m and (l//4==7 if s>0 else l//4==0):
-      P.append((pa+[l],ca+[a]));e=1
+  if p=='.' or (p in 'bB')!=(s==0):continue
+  K=p in 'BW'
+  def R(c,pa):
+   f,r=F(c);a=0
+   for x,y in D:
+    if not K and y!=(1 if s==0 else -1):continue
+    f1,r1=f+x,r+y;f2,r2=f+2*x,r+2*y
+    if not(0<=f1<8 and 0<=r1<8 and 0<=f2<8 and 0<=r2<8):continue
+    m=S(f1,r1);t=S(f2,r2)
+    if b[m] in ('wW' if s==0 else 'bB') and b[t]=='.':
+     a=1
+     if not K and((s==0 and r2==7)or(s==1 and r2==0)):C.append(pa+(t,))
      else:
-      e=1;J(l,pa+[l],ca+[a])
-     b[l]=0;b[a]=v;b[x]=p
-   if not e and len(pa)>1:P.append((pa,ca))
-  J(i,[i],[])
-  if not P:
-   for a,l,d in NB[i]:
-    if m and d!=s:continue
-    if not b[a]:Q.append(([i,a],[]))
- return P or Q
-def do(b,m,s):
- pa,ca=m;p=b[pa[0]];vs=[b[c] for c in ca]
- for c in ca:b[c]=0
- b[pa[0]]=0
- b[pa[-1]]=2*s if abs(p)==1 and (pa[-1]//4==7 if s>0 else pa[-1]//4==0) else p
- return p,vs
-def un(b,m,s,p,vs):
- pa,ca=m;b[pa[-1]]=0;b[pa[0]]=p
- for c,v in zip(ca,vs):b[c]=v
-T={};ND=[0];LM=30000;K=[0]*128;H=[0]*1024
-class X(Exception):pass
-def sc(b,m,pl):
- pa,ca=m;v=20*len(ca)
- for c in ca:v+=130 if abs(b[c])==2 else 100
- if abs(b[pa[0]])==1 and (pa[-1]//4==7 if b[pa[0]]>0 else pa[-1]//4==0):v+=80
- e=pa[0]*32+pa[-1]
- if e in K[2*pl:2*pl+2]:v+=60
- return v+min(H[e],200)
-def q(b,s,al,be,pl):
- ND[0]+=1
- if ND[0]>LM:raise X
- ms=gen(b,s)
- if not ms:return -10000+pl
- if not ms[0][1]:return s*ev(b)
- ms.sort(key=lambda m:-sc(b,m,pl))
- for m in ms:
-  p,vs=do(b,m,s);v=-q(b,-s,-be,-al,pl+1);un(b,m,s,p,vs)
-  if v>=be:return be
-  if v>al:al=v
+      o=b[m];b[m]='.';b[c]='.';b[t]=p;R(t,pa+(t,));b[t]='.';b[c]=p;b[m]=o
+   if not a and len(pa)>1:C.append(pa)
+  R(i,(i,))
+ if C:return C
+ O=[]
+ for i,p in enumerate(b):
+  if p=='.' or (p in 'bB')!=(s==0):continue
+  K=p in 'BW';f,r=F(i)
+  for x,y in D:
+   if not K and y!=(1 if s==0 else -1):continue
+   f1,r1=f+x,r+y
+   if 0<=f1<8 and 0<=r1<8 and b[S(f1,r1)]=='.':O.append((i,S(f1,r1)))
+ return O
+def E(b,s):
+ t=0;m=0;n=0
+ for i,p in enumerate(b):
+  if p=='.':continue
+  n+=1;f,r=F(i);v=100 if p in 'bw' else 130
+  a=v+(r if p=='b' else 7-r if p=='w' else 0)
+  if p=='b' and r==0:a+=4
+  if p=='w' and r==7:a+=4
+  if 2<=f<=5 and 2<=r<=5:a+=3
+  if p in 'bB':m+=v;t+=a
+  else:m-=v;t-=a
+ if n<=12:t+=m*(12-n)//8
+ return t if s==0 else -t
+def DO(b,v):
+ p=b[v[0]];T=[]
+ for a,c in zip(v,v[1:]):
+  f1,r1=F(a);f2,r2=F(c)
+  if abs(f2-f1)==2:
+   m=S((f1+f2)//2,(r1+r2)//2);T.append((m,b[m]));b[m]='.'
+ b[v[0]]='.'
+ q=p
+ if p=='b' and F(v[-1])[1]==7:q='B'
+ if p=='w' and F(v[-1])[1]==0:q='W'
+ b[v[-1]]=q
+ return p,T
+def UN(b,v,R):
+ p,T=R;b[v[-1]]='.';b[v[0]]=p
+ for m,o in T:b[m]=o
+def CP(v):
+ for a,c in zip(v,v[1:]):
+  if abs(F(a)[0]-F(c)[0])==2:return 1
+ return 0
+N=[0]
+TT={}
+KL={}
+HI={}
+class A(Exception):pass
+def MS(b,v,t,y):
+ s=0
+ if v==t:s+=1000000
+ for a,c in zip(v,v[1:]):
+  f1,r1=F(a);f2,r2=F(c)
+  if abs(f2-f1)==2:
+   m=S((f1+f2)//2,(r1+r2)//2);s+=(130 if b[m] in 'BW' else 100)*10
+ p=b[v[0]]
+ if p=='b' and F(v[-1])[1]==7:s+=500
+ if p=='w' and F(v[-1])[1]==0:s+=500
+ if v in KL.get(y,()):s+=2000
+ return s+HI.get((v[0],v[-1]),0)
+def Q(b,s,al,be,y):
+ N[0]+=1
+ if N[0]>18000:raise A
+ ms=G(b,s)
+ if not ms:return -10000+y
+ st=E(b,s)
+ if st>=be:return be
+ if st>al:al=st
+ cs=[v for v in ms if CP(v)]
+ cs.sort(key=lambda v:-MS(b,v,None,y))
+ for v in cs:
+  R=DO(b,v)
+  try:z=-Q(b,1-s,-be,-al,y+1)
+  finally:UN(b,v,R)
+  if z>=be:return be
+  if z>al:al=z
  return al
-def srch(b,s,d,al,be,pl):
- ND[0]+=1
- if ND[0]>LM:raise X
- if d<=0:return q(b,s,al,be,pl)
- ms=gen(b,s)
- if not ms:return -10000+pl
- k=(tuple(b),s,d);e=T.get(k);bm=None
+def SR(b,s,d,al,be,y):
+ N[0]+=1
+ if N[0]>18000:raise A
+ if d==0:return Q(b,s,al,be,y)
+ k=(tuple(b),s,d);e=TT.get(k);tm=None
  if e:
-  f,v,bm=e
+  f,v,tm=e
   if f==0:return v
-  if f==1 and v>=be:return v
-  if f==2 and v<=al:return v
- if bm and bm in ms:ms=[bm]+[x for x in ms if x!=bm]
- else:ms.sort(key=lambda m:-sc(b,m,pl))
- for m in ms:
-  p,vs=do(b,m,s);v=-srch(b,-s,d-1,-be,-al,pl+1);un(b,m,s,p,vs)
-  if v>=be:
-   if not m[1]:
-    z=m[0][0]*32+m[0][-1];K[2*pl+1]=K[2*pl];K[2*pl]=z;H[z]+=d*d
-   T[k]=(1,v,m);return be
-  if v>al:al=v;bm=m
- T[k]=(0 if bm else 2,al,bm)
- return al
-def best(b,s,ms):
- b=[x for x in b];ND[0]=0;T.clear();K[:]=[0]*128;H[:]=[0]*1024;bm=ms[0]
+  if f==1:al=max(al,v)
+  else:be=min(be,v)
+  if al>=be:return v
+ ms=G(b,s)
+ if not ms:return -10000+y
+ ms.sort(key=lambda v:-MS(b,v,tm,y))
+ bs=-10**9;bm=None;ao=al
+ for v in ms:
+  R=DO(b,v)
+  try:z=-SR(b,1-s,d-1,-be,-al,y+1)
+  finally:UN(b,v,R)
+  if z>bs:bs=z;bm=v
+  if z>al:al=z
+  if al>=be:
+   if not CP(v):
+    KL.setdefault(y,[]).insert(0,v);KL[y]=KL[y][:2]
+    HI[(v[0],v[-1])]=HI.get((v[0],v[-1]),0)+d*d
+   break
+ TT[k]=(0 if bs>ao and bs<be else 1 if bs>=be else 2,bs,bm)
+ return bs
+def BE(b,s):
+ N[0]=0;TT.clear();KL.clear();HI.clear()
+ ms=G(b,s)
+ if len(ms)==1:return ms[0]
+ bm=ms[0]
  for d in range(1,10):
   try:
-   ms=[bm]+[x for x in ms if x!=bm];al=-10**9;cb=bm
-   for m in ms:
-    p,vs=do(b,m,s);v=-srch(b,-s,d-1,-10**9,-al,1);un(b,m,s,p,vs)
-    if v>al:al=v;cb=m
-   bm=cb
-  except X:break
+   al=-10**9;be=10**9;bv=-10**9;cu=None
+   ms.sort(key=lambda v:-MS(b,v,bm,0))
+   for v in ms:
+    R=DO(b,v)
+    try:z=-SR(b,1-s,d-1,-be,-al,1)
+    finally:UN(b,v,R)
+    if z>bv:bv=z;cu=v
+    if z>al:al=z
+   bm=cu
+  except A:break
  return bm
-def parse(pos):
- t=pos.split();b=[0]*32
- for i,ch in enumerate(t[0]):b[i]={'b':1,'B':2,'w':-1,'W':-2}.get(ch,0)
- return b,1 if t[1]=='b' else -1
-def main():
- while True:
-  g=post('/game',{})
-  if g.get('status')=='done':print('DONE',g,flush=True);break
-  while g.get('status')=='your_move':
-   b,s=parse(g['position']);ms=gen(b,s)
-   m=ms[0] if len(ms)==1 else best(b,s,ms)
-   mv=''.join(SQ[i] for i in m[0])
-   try:g=post('/move',{'game':g['game'],'move':mv})
-   except Exception as e:
-    print('REJECTED',mv,e,flush=True);g=post('/game',{})
-    mv=g['legal_moves'][0];g=post('/move',{'game':g['game'],'move':mv})
-  print('game',g.get('game'),g.get('opponent'),g.get('outcome'),g.get('result'),g.get('reason'),'clock_left',g.get('clock_left_ms'),flush=True)
-main()
+while 1:
+ g=P('/game',{})
+ if g.get('status')=='done':break
+ while g.get('status')=='your_move':
+  q=g['position'].split();b=list(q[0]);s=0 if q[1]=='b' else 1
+  mv=BE(b,s)
+  m=''.join(NM(i) for i in mv)
+  try:g=P('/move',{'game':g['game'],'move':m})
+  except Exception:
+   g=P('/move',{'game':g['game'],'move':g['legal_moves'][0]})
